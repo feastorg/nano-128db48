@@ -1,4 +1,4 @@
-project_name: "nano-4809"
+project_name: "nano-128db48"
 output_dir: "Generated"
 artifacts:
   - Schematic.pdf

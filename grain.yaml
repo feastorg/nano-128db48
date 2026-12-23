@@ -1,11 +1,11 @@
 grain_schema_version: "1.1"
 
-id: "nano-4809"
-name: "Nano 4809"
+id: "nano-128db48"
+name: "Nano 128DB48"
 status: "prototype"
 category: "module"
 
-summary: "Nano-format ATmega4809 development board, pin-compatible with the Arduino Nano Every."
+summary: "Nano-format AVR128DB48 development board, pin-compatible with the Arduino Nano Every."
 
 version:
   hardware: "r1"
@@ -16,7 +16,7 @@ license:
   documentation: null
 
 repository:
-  url: "https://github.com/feastorg/nano-4809"
+  url: "https://github.com/feastorg/nano-128db48"
 
 compatibility: ["Arduino Nano Every"]
 
@@ -92,5 +92,5 @@ hardware:
 firmware: null
 
 metadata:
-  tags: ["nano", "atmega4809", "dev-board"]
-  updated: "2026-12-17"
+  tags: ["nano", "avr128db48", "dev-board"]
+  updated: "2026-12-23"

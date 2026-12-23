@@ -1,19 +1,33 @@
-# nano-4809
+# nano-128db48
 
-A Nano-format ATmega4809 development board with the Arduino Nano Every's pin map:
-ATmega4809-AU (TQFP-48), CH340X USB-UART on USB-C, TPS54202 buck from VIN. 43.18 × 17.78 mm,
+A Nano-format AVR128DB48 development board with the Arduino Nano Every's pin map:
+AVR128DB48-I/PT (TQFP-48), CH340X USB-UART on USB-C, TPS54202 buck from VIN. 43.18 × 17.78 mm,
 four layers, parts on both sides.
+
+It is [nano-4809](https://github.com/feastorg/nano-4809) r1 with the MCU changed: all 48 pins of the
+AVR128DB48 match the ATmega4809's by position and function, except pin 14, which supplies port C
+(VDDIO2). JP2 picks that supply.
 
 **Board:** KiCad project in [`hardware/`](hardware/) · details in [`grain.yaml`](grain.yaml)
 
 ## Status
 
-- Revision: r1, laid out and routed, not yet ordered. `just check` passes ERC and DRC (with
-  schematic parity).
-- Known issues and the remaining work: [open issues](https://github.com/feastorg/nano-4809/issues).
+- Revision: r1, in design, not ordered. Nothing has been built or tested.
+- Known issues and the remaining work: [open issues](https://github.com/feastorg/nano-128db48/issues).
+
+## Port C voltage (JP2)
+
+- JP2, on the bottom, picks VDDIO2, the supply of port C. As built it is bridged to `5V`. For 3.3 V,
+  cut the bridge and join the middle pad to `3V3`.
+- Port C holds D0 (RX), D1 (TX) and D4. At 3.3 V these three pins drive 3.3 V and must not see 5 V;
+  every other pin stays at 5 V. On a BREAD Slice D4 is SYNC, so leave JP2 at 5V there.
+- The MVIO fuse (SYSCFG1, MVSYSCFG) ships as dual supply, which suits both positions (Microchip
+  DS40002247B, 8.8.2 and 19.3.2). When VDDIO2 is missing, port C's pins are tri-stated.
+- The 3.3 V comes from U4 (AP2112K-3.3), which also feeds the header's 3V3 pin.
 
 ## Layout
 
+- As on nano-4809, apart from the tracks round JP2.
 - Four layers: F signals and a GND pour, In1 solid GND, In2 signals, B signals with a +5V pour
   and a GND pour under the buck. U1 sits at 45 degrees.
 - The GND and +5V pours join SMD pads solid and through-hole pads (the J2 and J3 pins) through
@@ -31,17 +45,16 @@ four layers, parts on both sides.
 
 ## Programming
 
-- The CH340X (U2) bridges USB to USART3 on its alternate pins, PB4 (TX) and PB5 (RX), as on the
-  Every. Uploads use an Optiboot bootloader on that port through MegaCoreX with the Nano Every
-  pin numbering; the stock "Arduino Nano Every" board entry expects the Every's SAMD11 bridge
-  and does not work.
+- The CH340X (U2) bridges USB to USART3 on its alternate pins, PB4 (TX) and PB5 (RX), as on
+  nano-4809. [DxCore](https://github.com/SpenceKonde/DxCore) is the Arduino core for this MCU. I have
+  not yet chosen its bootloader build or pin map for this board.
 - The TX and RX LEDs show the bridge's side of the link, as on nano-328p and Arduino's boards.
   D4 (red, TX) sits on MCU_RX and lights while the CH340X sends to the MCU; D3 (green, RX) sits
   on MCU_TX and lights while the MCU sends to the CH340X. D5 (yellow) is L on D13, D1 (green)
   is power.
 - The bootloader goes on once, over UPDI, through the pads TP1 (UPDI, through R6 470R), TP2
   (+5V) and TP3 (GND). That step must also set the reset pin to RESET (fuse SYSCFG0
-  RSTPINCFG): the factory value is GPIO.
+  RSTPINCFG): as shipped there is no external reset (DS40002247B, 8.8.2).
 - The test pads are 1.0 mm round pads on F, by the reset circuit, in a triangle for pogo pins.
   Centres in mm from the board's top-left corner (the USB end, J2 along the top): TP1 (30.6,
   4.6), TP2 (31.6, 6.4), TP3 (32.6, 4.6).
@@ -71,12 +84,14 @@ four layers, parts on both sides.
 
 ## Bench bring-up
 
-Check these on the first boards; both hold for the genuine Nano Every too:
+Check these on the first boards:
 
+- JP2 in both positions: VDDIO2, and the levels on D0, D1 and D4.
+- CRUMBS as an I2C target on A4/A5, repeated starts included.
 - Auto-reset from the IDE (see JP1 above).
 - +5V on USB power under load. It is VBUS less F1 and D2: about 4.4 V at VBUS 4.75 V and
-  100 mA (0.08 V across F1 at its 0.8 Ω R1max, roughly 0.3 V across D2). The ATmega4809 needs
-  4.5 V for clocks above 10 MHz (DS40002173C), and the board runs at 16 MHz.
+  100 mA (0.08 V across F1 at its 0.8 Ω R1max, roughly 0.3 V across D2). The AVR128DB48
+  runs at up to 24 MHz from 1.8 to 5.5 V (DS40002247B), so this only lowers the 5 V logic level.
 - Inrush at USB attach. About 78 µF (nominal) sits behind VBUS: C5 and C6 on VUSB, and the +5V
   and 3.3 V caps through D2. USB 2.0 allows 10 µF at attach.
 
@@ -96,51 +111,6 @@ The pre-fab checklist and how to order from JLC are in bread-infra's
 
 - [ ] Pre-fab checklist passed on commit <sha>, <YYYY-MM-DD>
 
-The box stays unticked: check 7 waits on #4, live JLC stock checked at order time, and check 8
-waits for the owner's sign-off on the new renders.
-
-On the board files as merged by PR #16, 2026-12-17, with bread-infra v1.21.4. They supersede
-d10530a's record (PR #12): pin labels, thermal reliefs, and via, track and silkscreen fixes.
-
-1. Build and order sheet: passed on 89c69a9, 2026-12-17. Main's Docs Pipeline run
-   [50221236132](https://github.com/feastorg/nano-4809/actions/runs/50221236132) passed every
-   job, and its `nano-4809_JLC_order.md` reads `Ready to order`, stamp
-   `github.com/feastorg/nano-4809 r1 89c69a9`: 4 layers, 1.6 mm, lead-free HASL, green and white,
-   1 oz outer and inner, Standard assembly on both sides, 52 parts JLC places on 36 BOM lines.
-2. BOM: passed. `validate_board.py --prefab`: all 54 fitted parts ready to order (52 JLC, 2 by
-   hand). `jlc_align.py check`: 52 JLC parts, 35 C-numbers, 7 with a correction (U1 to U5 at 270
-   degrees, U4 also 0.032 mm off, J1's origin 1.571 mm off, D2's 0.477 mm off), residual 0.24 mm
-   or less. Check first in JLC's placement preview, as the order sheet says:
-   - D1, D3, D5: JLC's pin-1 dot on the anode is expected, don't rotate. Their parts (KT-0805G
-     C2297 green, KT-0805Y C2296 yellow) use JLC's `LED0805-R-RD` model, numbered the other way
-     round from KiCad's footprint: a numbering difference, not a rotation error. D4, now the red
-     NCD0805R1 (C84256, `LED0805-RD`), matches and needs no check.
-   - D2: big body on big pad, pad 1, on +5V. Its symbol's pin-1 name is the other pad's.
-   The hand list is J2 and J3, PRPC015SAAN-RC.
-3. DRC and ERC: passed. All severities: 0 errors, 0 unconnected, 0 parity; ERC has none. DRC's
-   12 warnings: 7 silk_edge_clearance (J1's, J2's and J3's silkscreen clipped at the board edge)
-   and 5 lib_footprint_mismatch, D5, D7, U1, U3 and U4, whose silkscreen was edited on purpose
-   (D5's bottom line, D7's edge line, the U1, U3 and U4 pin-1 triangles).
-4. Case and outline: does not apply. A Grain has no case format.
-5. Footprints: passed, as recorded for d10530a; PR #16 changed silkscreen only, no pads. Minor
-   deviations, kept for r1: U2 (CH340X) pads 0.35 mm wide against EasyEDA's 0.28 (no WCH land
-   pattern in hand); U3 and U4 on IPC SOT-23 pads; J1 as KiCad-Master-Lib's footprint (contact
-   lands KiCad's, not HRO's); D7's D_SMA checked against EasyEDA; D6's SOD-323 pads
-   0.6 x 0.45 mm against Hottech's 0.7 x 0.7; F1's pad gap 0.70 mm against Bourns' 1.00; D3, the
-   LEDs and C5 at hand-solder sizes; the passives at KiCad's IPC sizes.
-6. Silkscreen: passed on the board files of PR #16. Every header pin carries its Nano name on
-   F (A1 and A2 on B, above J3); the test pads read `UPDI`, `+5V` and `GND` beside TP1, TP2 and
-   TP3; every diode's bracket is on its cathode, pad 1 (D1 to D7, D2 on B); C5's + mark is on
-   pad 1; U1 to U5 carry their pin-1 triangles; JP1's `1` and `3` are over DTR and RTS; the
-   source-stamp path run is on B under J3.
-7. Open issues: not passed. #4 (live JLC stock, checked at order) affects the order; #7 (board
-   entry and bootloader) and #1 (architecture) are open too.
-8. Renders: waiting for the owner's sign-off on the renders of main's build of 89c69a9:
-   - [board top](https://feastorg.github.io/nano-4809/renders/board_top.png)
-   - [board bottom](https://feastorg.github.io/nano-4809/renders/board_bottom.png)
-   - [JLC panel top](https://feastorg.github.io/nano-4809/kibot/nano-4809_JLC_panel_top.png)
-   - [JLC panel bottom](https://feastorg.github.io/nano-4809/kibot/nano-4809_JLC_panel_bottom.png)
-
 ## Development
 
 `just check` runs ERC and DRC (with schematic parity) on the board with kicad-cli and fails on any
@@ -153,7 +123,8 @@ and board validators, KiBot's ERC, DRC and fabrication outputs, and the `ok` gat
 
 - [Designing Arduino Nano Hardware](https://docs.arduino.cc/learn/hardware/nano-pcb-guide/)
 - Arduino Nano Every datasheet and schematic (ABX00028): [`docs/datasheets/`](docs/datasheets/)
-- Candidate parts and related designs: [`docs/future-work.md`](docs/future-work.md)
+- AVR128DB48 datasheet: [Microchip DS40002247](https://ww1.microchip.com/downloads/aemDocuments/documents/MCU08/ProductDocuments/DataSheets/AVR128DB28-32-48-64-DataSheet-DS40002247.pdf)
+- What is left to do: [`docs/future-work.md`](docs/future-work.md)
 
 ## License
 
