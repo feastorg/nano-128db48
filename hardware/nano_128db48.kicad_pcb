@@ -2555,7 +2555,7 @@
 				)
 			)
 		)
-		(property "Value" "SMAJ22A"
+		(property "Value" "SMAJ18A"
 			(at 0 2.6 90)
 			(layer "F.Fab")
 			(uuid "7a548de6-8673-4217-9f9b-777dfdbc3788")
@@ -2579,7 +2579,7 @@
 				)
 			)
 		)
-		(property "Description" "400W unidirectional Transient Voltage Suppressor, 22.0Vr, SMA(DO-214AC)"
+		(property "Description" "400W unidirectional Transient Voltage Suppressor, 18.0Vr, SMA(DO-214AC)"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -2604,7 +2604,7 @@
 				)
 			)
 		)
-		(property "MPN" "SMAJ22A"
+		(property "MPN" "SMAJ18A"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -2616,7 +2616,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C148220"
+		(property "LCSC" "C148219"
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
@@ -14763,7 +14763,7 @@
 			)
 		)
 	)
-	(gr_text "7-21V"
+	(gr_text "7-18V"
 		(at 98.12 83.67 90)
 		(layer "F.SilkS")
 		(uuid "d8e345eb-dceb-4416-b648-332cd048587c")
