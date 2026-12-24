@@ -66,12 +66,14 @@ AVR128DB48 match the ATmega4809's by position and function, except pin 14, which
 
 ## Power
 
-- VIN, 7 to 21 V, as on the Nano Every: U3 (TPS54202H, 4.5 to 28 V) makes +5V. R13/R14 and
+- VIN, 7 to 18 V: U3 (TPS54202H, 4.5 to 28 V) makes +5V. R13/R14 and
   U3's internal 1 MΩ EN pull-down start it at 5.9 V (6.3 V worst case) and stop it at 5.4 V
   (TI SLVSDG7A eq. 1 and 2).
 - Ratings on VIN: U3 28 V operating and 30 V absolute maximum; C14, C15, C16 and R13 50 V. D7
-  (SMAJ22A, 22 V standoff) clamps the ringing of a hot-plugged supply on the ceramic input caps.
-  It is not a surge protector: its 35.5 V clamp at 11.3 A is past U3's 30 V maximum.
+  (SMAJ18A, 18 V standoff) clamps the ringing of a hot-plugged supply on the ceramic input caps.
+  nano-4809 r1 has an SMAJ22A and is marked 7-21V: its clamp could pass U3's limit at 21 V.
+- **Plugging in a live supply:** up to 18 V. With about 1 m of cable, the ringing on the ceramic input caps peaks near 19 V
+  from 12 V and 28 V from 18 V (my estimate, not measured), against U3's 30 V absolute maximum (TI SLVSDG7A 6.1).
 - VIN has no reverse-polarity protection, as on nano-328p. A reversed supply forward-biases D7
   and can destroy it.
 - On USB power alone, U3's high-side body diode back-feeds about 4 V from +5V onto the VIN
