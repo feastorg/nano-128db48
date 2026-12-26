@@ -15,6 +15,10 @@ This project contains both software and hardware components, which are licensed 
   - See: [LICENSES/CERN-OHL-S-2.0.txt](LICENSES/CERN-OHL-S-2.0.txt)
   - SPDX-License-Identifier: CERN-OHL-S-2.0
 
+The pin map in `firmware/variants/` takes its peripheral definitions from
+[DxCore](https://github.com/SpenceKonde/DxCore) and stays under that project's licence, the GNU Lesser
+General Public License version 2.1 (LGPL-2.1-only): see [LICENSES/LGPL-2.1-only.txt](LICENSES/LGPL-2.1-only.txt).
+
 ## Scope
 
 **Software components** include, but are not limited to:
