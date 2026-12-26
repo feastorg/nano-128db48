@@ -46,8 +46,7 @@ AVR128DB48 match the ATmega4809's by position and function, except pin 14, which
 ## Programming
 
 - The CH340X (U2) bridges USB to USART3 on its alternate pins, PB4 (TX) and PB5 (RX), as on
-  nano-4809. [DxCore](https://github.com/SpenceKonde/DxCore) is the Arduino core for this MCU. I have
-  not yet chosen its bootloader build or pin map for this board.
+  nano-4809. Uploads use an Optiboot bootloader on that port, set up in [Firmware](#firmware).
 - The TX and RX LEDs show the bridge's side of the link, as on nano-328p and Arduino's boards.
   D4 (red, TX) sits on MCU_RX and lights while the CH340X sends to the MCU; D3 (green, RX) sits
   on MCU_TX and lights while the MCU sends to the CH340X. D5 (yellow) is L on D13, D1 (green)
@@ -55,6 +54,7 @@ AVR128DB48 match the ATmega4809's by position and function, except pin 14, which
 - The bootloader goes on once, over UPDI, through the pads TP1 (UPDI, through R6 470R), TP2
   (+5V) and TP3 (GND). That step must also set the reset pin to RESET (fuse SYSCFG0
   RSTPINCFG): as shipped there is no external reset (DS40002247B, 8.8.2).
+  The command is under [Firmware](#firmware).
 - The test pads are 1.0 mm round pads on F, by the reset circuit, in a triangle for pogo pins.
   Centres in mm from the board's top-left corner (the USB end, J2 along the top): TP1 (30.6,
   4.6), TP2 (31.6, 6.4), TP3 (32.6, 4.6).
@@ -63,6 +63,61 @@ AVR128DB48 match the ATmega4809's by position and function, except pin 14, which
 - JP1 picks the auto-reset source and ships bridged 1-2 (DTR#). Bench-check auto-reset on the
   first boards. If DTR# does not reset the board, cut the 1-2 trace and bridge 2-3, which takes
   RTS# (pin 4) instead.
+
+## Firmware
+
+[`firmware/`](firmware/) is a [PlatformIO](https://platformio.org/) project with a bring-up test
+program. I have not run any of it on a board yet: neither the bootloader step, nor the upload, nor
+the program.
+
+```sh
+pio run -d firmware
+```
+
+It uses [DxCore](https://github.com/SpenceKonde/DxCore) and Optiboot on USART3 at 115200 baud.
+DxCore has no Nano pin numbering, so [`firmware/variants/`](firmware/variants/) adds it: D0 to D13
+and A0 to A7 are 0 to 21, and `PIN_PA0` to `PIN_PF6` follow from 22. `Serial` is the USB port,
+`Serial1` is D0 and D1. The MCU runs at 24 MHz from its internal oscillator.
+
+### First upload: the bootloader, once per board
+
+It takes a 5 V USB-serial adapter wired as a SerialUPDI programmer (avrdude's `serialupdi`) and the
+three pads by the reset circuit:
+
+| Adapter | Board |
+| --- | --- |
+| RX | TP1 (UPDI) |
+| TX | TP1 (UPDI), through a small Schottky diode such as a BAT54, band towards TX |
+| GND | TP3 (GND) |
+| 5V | TP2 (+5V) |
+
+The 470R that the UPDI line needs is on the board (R6), so add none at TP1. Many adapters also have
+1 to 2.2 kΩ in their TX line; if yours has none, put 470 Ω in series with the diode. Leave the USB-C
+port unplugged while the adapter supplies +5V. Then, with the adapter's port:
+
+```sh
+pio run -d firmware -e nano_128db48_bootloader -t bootloader --upload-port /dev/ttyUSB0
+```
+
+This writes the fuses, then Optiboot. The ones that matter here: SYSCFG1 0x0E (dual supply, for
+JP2), SYSCFG0 0xC9 (PF6 is RESET), BOOTSIZE 0x01 (512 bytes for Optiboot) and BODCFG 0x54 (brown-out
+at 2.7 V). Keep `board_hardware.mvio_enable = yes` in any other project for this board: without it
+PlatformIO writes SYSCFG1 0x16, single supply, where VDDIO2 must be tied to VDD (DS40002247B, 19.2),
+and JP2 at 3V3 breaks that. Optiboot blinks PA7, which is not connected, so L stays dark during an
+upload.
+
+### Normal upload
+
+Over the board's own USB port; DTR# resets the board into Optiboot, which waits 1 s:
+
+```sh
+pio run -d firmware -t upload
+pio device monitor -d firmware
+```
+
+The test program blinks L, prints a counter, scans I2C on A4/A5 (`i`) and drives one header pin at a
+time (`D5 h`, `D5 l`, `x` to release), for checking the headers with a meter. It prints VDDIO2 at
+start-up and refuses RST and AREF.
 
 ## Power
 
